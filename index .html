@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <title>Puzzle Seti (Geliştirilmiş)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; padding: 0; }
+    header { background: #f5f5f5; padding: 10px 16px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    header h2 { margin: 0; font-size: 18px; }
+    header .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    header .spacer { flex: 1; }
+    button { padding: 8px 14px; font-size: 14px; cursor: pointer; }
+    select, input[type="number"] { padding: 6px 8px; font-size: 14px; }
+    #progress { font-weight: bold; }
+    .frame-wrap { position: relative; width: 100%; height: calc(100vh - 70px); background: #000; }
+    iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: none; background: #fff; }
+    /* Üst menü tıklamalarını engelleyen şeffaf örtü */
+    .click-shield { position: absolute; left: 0; right: 0; top: 0; height: var(--headerHeight, 90px); z-index: 9; pointer-events: auto; }
+    .shield-toggle { margin-left: 6px; }
+    .hint { font-size: 12px; color: #555; }
+  </style>
+</head>
+<body>
+  <header>
+    <h2>Puzzle Seti</h2>
+    <div class="controls">
+      <button id="prevBtn">← Önceki</button>
+      <button id="nextBtn">Sonraki →</button>
+      <span id="progress"></span>
+    </div>
+    <div class="spacer"></div>
+    <div class="controls">
+      <label><input type="checkbox" id="autoChk"> Otomatik geç</label>
+      <label>Süre (dk): <input type="number" id="mins" value="4" min="1" max="30" style="width:60px"></label>
+      <button id="applyAutoBtn">Uygula</button>
+      <label class="shield-toggle"><input type="checkbox" id="shieldChk" checked> Üst menüyü kilitle</label>
+      <span class="hint">İpuçları: Sağ/sol ok tuşlarıyla geçiş • Üst menüye tıklamalar kilitli</span>
+    </div>
+  </header>
+
+  <div class="frame-wrap">
+    <div id="shield" class="click-shield" title="Sitenin üst menüsüne tıklamalar kilitli. Gerekirse kapatabilirsiniz."></div>
+    <iframe id="puzzleFrame" src=""></iframe>
+  </div>
+
+  <script>
+    // ==== AYARLAR ====
+    // İstediğiniz puzzle linklerini buraya ekleyin
+    const puzzles = [
+      "https://im-a-puzzle.com/share/0db483e3cfc16d4",
+      "https://im-a-puzzle.com/share/c6b1ca6dbd95db0",
+     "https://im-a-puzzle.com/share/cbee850ac331544",
+"https://im-a-puzzle.com/share/48a0ec72dd4a68d",
+"https://im-a-puzzle.com/share/9d6f96d6b4e4056",
+    ];
+
+    // Sitenin üst menüsü/çubuğu yaklaşık kaç px? Gerekirse değiştirin.
+    let headerHeight = 90; // px
+    document.documentElement.style.setProperty('--headerHeight', headerHeight + "px");
+
+    // ==== DURUM ====
+    let index = 0;
+    let autoTimer = null;
+
+    const frame = document.getElementById("puzzleFrame");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const progress = document.getElementById("progress");
+    const autoChk = document.getElementById("autoChk");
+    const minsInput = document.getElementById("mins");
+    const applyAutoBtn = document.getElementById("applyAutoBtn");
+    const shield = document.getElementById("shield");
+    const shieldChk = document.getElementById("shieldChk");
+
+    function loadPuzzle(i) {
+      index = i;
+      if (index < 0) index = 0;
+      if (index >= puzzles.length) {
+        alert("Tüm puzzle’lar bitti 👏");
+        index = puzzles.length - 1;
+        return;
+      }
+      frame.src = puzzles[index];
+      progress.textContent = `(${index + 1} / ${puzzles.length})`;
+      updateButtons();
+      restartAutoIfNeeded();
+    }
+
+    function updateButtons() {
+      prevBtn.disabled = (index === 0);
+      nextBtn.disabled = (index === puzzles.length - 1 && !autoChk.checked);
+    }
+
+    function prevPuzzle() {
+      loadPuzzle(index - 1);
+    }
+
+    function nextPuzzle() {
+      loadPuzzle(index + 1);
+    }
+
+    function restartAutoIfNeeded() {
+      if (autoTimer) {
+        clearTimeout(autoTimer);
+        autoTimer = null;
+      }
+      if (autoChk.checked) {
+        const mins = Math.max(1, Math.min(30, parseInt(minsInput.value || "4", 10)));
+        autoTimer = setTimeout(() => {
+          if (index < puzzles.length - 1) {
+            nextPuzzle();
+          } else {
+            clearTimeout(autoTimer);
+            autoTimer = null;
+          }
+        }, mins * 60 * 1000);
+      }
+    }
+
+    // Olay bağlama
+    prevBtn.addEventListener("click", prevPuzzle);
+    nextBtn.addEventListener("click", nextPuzzle);
+    applyAutoBtn.addEventListener("click", restartAutoIfNeeded);
+    shieldChk.addEventListener("change", () => {
+      shield.style.display = shieldChk.checked ? "block" : "none";
+    });
+
+    // Klavye kısayolları: Sol/sağ ok
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight") nextPuzzle();
+      if (e.key === "ArrowLeft") prevPuzzle();
+    });
+
+    // İlk puzzle'ı yükle
+    loadPuzzle(0);
+  </script>
+</body>
+</html>
